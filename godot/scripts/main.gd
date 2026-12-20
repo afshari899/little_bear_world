@@ -8,6 +8,9 @@ var rng := RandomNumberGenerator.new()
 var score := 0
 var count_target := 1
 var count_answered := false
+var count_level := 1
+var animal_round := 1
+var memory_level := 1
 var animal_answer := ""
 var memory_cards: Array[Button] = []
 var memory_open: Array[int] = []
@@ -204,14 +207,13 @@ func _show_home() -> void:
 
 func _show_count() -> void:
 	_clear_panel()
-	count_target = rng.randi_range(1, 5)
+	count_target = rng.randi_range(1, mini(5, count_level + 1))
 	count_answered = false
 	activity_box.add_child(_label("بشمار چند تا سیب داریم؟", 25))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in range(count_target):
-		var apple := _mesh_sphere(0.25, Color("#e63946"))
-		apple.position = Vector3(1.0 + (i % 3) * 0.55, 1.0 + floori(i / 3.0) * 0.5, -0.4)
+		var apple := _make_apple(Vector3(-0.15 + (i % 3) * 0.62, 0.85 + floori(i / 3.0) * 0.58, -0.5))
 		add_child(apple)
 		activity_objects.append(apple)
 	activity_box.add_child(_label("سیب‌ها رو با انگشت بشمار و جواب رو بزن.", 18))
@@ -219,14 +221,39 @@ func _show_count() -> void:
 		activity_box.add_child(_button(str(n), func(): _check_count(n)))
 	activity_box.add_child(_button("خانه", _show_home))
 
+func _make_apple(at: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.position = at
+	var fruit := _mesh_sphere(0.24, Color("#e63946"))
+	fruit.scale = Vector3(1.0, 1.12, 0.9)
+	root.add_child(fruit)
+	var stem := MeshInstance3D.new()
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.025
+	stem_mesh.bottom_radius = 0.035
+	stem_mesh.height = 0.16
+	stem.mesh = stem_mesh
+	stem.position.y = 0.25
+	var stem_mat := StandardMaterial3D.new()
+	stem_mat.albedo_color = Color("#70452b")
+	stem.material_override = stem_mat
+	root.add_child(stem)
+	var leaf := _mesh_sphere(0.09, Color("#4c9f38"))
+	leaf.scale = Vector3(1.5, 0.35, 0.7)
+	leaf.position = Vector3(0.1, 0.28, 0)
+	root.add_child(leaf)
+	return root
+
 func _check_count(value: int) -> void:
 	if count_answered:
 		return
 	if value == count_target:
 		count_answered = true
 		score += 1
+		count_level += 1
 		_clear_panel()
 		activity_box.add_child(_label("آفرین! درست شمردی! ⭐", 25))
+		activity_box.add_child(_label("مرحله %d کامل شد. حالا کمی سخت‌تر!" % (count_level - 1), 18))
 		activity_box.add_child(_button("مرحله بعد", _show_count))
 		activity_box.add_child(_button("خانه", _show_home))
 	else:
@@ -236,6 +263,7 @@ func _show_animals() -> void:
 	_clear_panel()
 	animal_answer = ["گربه", "سگ", "اردک", "گاو", "شیر"].pick_random()
 	var questions := {"گربه":"کدام حیوان میو میو می‌کند؟", "سگ":"کدام حیوان واق واق می‌کند؟", "اردک":"کدام حیوان می‌گوید کواک کواک؟", "گاو":"کدام حیوان شیر می‌دهد؟", "شیر":"کدام حیوان سلطان جنگل است؟"}
+	activity_box.add_child(_label("مرحله حیوانات %d" % animal_round, 18))
 	activity_box.add_child(_label(questions[animal_answer], 23))
 	var options := ["گربه", "سگ", "اردک", "گاو", "شیر"]
 	options.shuffle()
@@ -246,8 +274,10 @@ func _show_animals() -> void:
 func _check_animal(value: String) -> void:
 	if value == animal_answer:
 		score += 1
+		animal_round += 1
 		_clear_panel()
 		activity_box.add_child(_label("آفرین! جواب درست بود! ⭐", 24))
+		activity_box.add_child(_label("تو %d حیوان رو شناختی!" % (animal_round - 1), 18))
 		activity_box.add_child(_button("سؤال بعدی", _show_animals))
 	else:
 		activity_box.add_child(_label("اشکالی نداره، دوباره امتحان کن.", 18))
@@ -258,7 +288,13 @@ func _show_memory() -> void:
 	memory_open.clear()
 	memory_locked = false
 	activity_box.add_child(_label("دو تصویر یکسان رو پیدا کن!", 24))
-	var symbols := ["🐻", "🐱", "🐸", "🐰", "🐻", "🐱", "🐸", "🐰"]
+	activity_box.add_child(_label("مرحله %d - %d جفت" % [memory_level, mini(3 + memory_level, 6)], 18))
+	var animals := ["خرس", "گربه", "قورباغه", "خرگوش", "اردک", "شیر"]
+	var pair_count := mini(3 + memory_level, animals.size())
+	var symbols: Array[String] = []
+	for i in range(pair_count):
+		symbols.append(animals[i])
+		symbols.append(animals[i])
 	symbols.shuffle()
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -292,6 +328,7 @@ func _flip_memory(card: Button, index: int) -> void:
 			if memory_cards.all(func(c): return c.get_meta("matched")):
 				score += 2
 				activity_box.add_child(_label("همه جفت‌ها رو پیدا کردی! ⭐⭐", 20))
+				activity_box.add_child(_button("مرحله بعدی حافظه", _next_memory_level))
 		else:
 			memory_locked = true
 			await get_tree().create_timer(0.75).timeout
@@ -300,6 +337,10 @@ func _flip_memory(card: Button, index: int) -> void:
 				b.text = "؟"
 			memory_open.clear()
 			memory_locked = false
+
+func _next_memory_level() -> void:
+	memory_level = mini(memory_level + 1, 3)
+	_show_memory()
 
 func _show_paint() -> void:
 	_clear_panel()
