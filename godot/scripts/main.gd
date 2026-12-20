@@ -265,11 +265,37 @@ func _show_animals() -> void:
 	var questions := {"گربه":"کدام حیوان میو میو می‌کند؟", "سگ":"کدام حیوان واق واق می‌کند؟", "اردک":"کدام حیوان می‌گوید کواک کواک؟", "گاو":"کدام حیوان شیر می‌دهد؟", "شیر":"کدام حیوان سلطان جنگل است؟"}
 	activity_box.add_child(_label("مرحله حیوانات %d" % animal_round, 18))
 	activity_box.add_child(_label(questions[animal_answer], 23))
+	_show_animal_model(animal_answer)
 	var options := ["گربه", "سگ", "اردک", "گاو", "شیر"]
 	options.shuffle()
 	for option in options:
 		activity_box.add_child(_button(option, func(): _check_animal(option)))
 	activity_box.add_child(_button("خانه", _show_home))
+
+func _show_animal_model(animal_name: String) -> void:
+	var colors := {"گربه": Color("#e6a15c"), "سگ": Color("#a66a35"), "اردک": Color("#f4d35e"), "گاو": Color("#f4f1de"), "شیر": Color("#d99a45")}
+	var model := Node3D.new()
+	model.position = Vector3(0.55, -0.5, -1.0)
+	var body := _mesh_sphere(0.58, colors[animal_name])
+	body.scale = Vector3(1.2, 0.85, 0.8)
+	body.position.y = 0.72
+	model.add_child(body)
+	var head := _mesh_sphere(0.38, colors[animal_name])
+	head.position = Vector3(0, 1.35, 0.12)
+	model.add_child(head)
+	for side in [-1.0, 1.0]:
+		var ear := _mesh_sphere(0.16, colors[animal_name])
+		ear.position = Vector3(side * 0.28, 1.63, 0.1)
+		model.add_child(ear)
+	var muzzle := _mesh_sphere(0.16, Color("#f2d5b5"))
+	muzzle.position = Vector3(0, 1.26, 0.43)
+	model.add_child(muzzle)
+	for side in [-1.0, 1.0]:
+		var eye := _mesh_sphere(0.045, Color("#211b18"))
+		eye.position = Vector3(side * 0.13, 1.42, 0.43)
+		model.add_child(eye)
+	add_child(model)
+	activity_objects.append(model)
 
 func _check_animal(value: String) -> void:
 	if value == animal_answer:
