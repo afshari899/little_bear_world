@@ -22,7 +22,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android build packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Render Android launcher icon
         run: |
           sudo apt-get update
@@ -39,6 +39,19 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+      - name: Configure Godot Android export settings
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Import project and parse scripts
         run: godot --headless --editor --path godot --quit
       - name: Launch project headlessly
@@ -46,7 +59,7 @@ jobs:
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --headless --path godot --export-debug "Android" build/little-bear-world-debug.apk
+          godot --headless --verbose --path godot --export-debug "Android" build/little-bear-world-debug.apk
       - name: Upload Android test APK
         uses: actions/upload-artifact@v4
         with:
