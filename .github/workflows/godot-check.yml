@@ -1,4 +1,4 @@
-name: Godot project check
+name: Godot Android test build
 on:
   workflow_dispatch:
   push:
@@ -8,16 +8,42 @@ on:
       - '.github/workflows/godot-check.yml'
 
 jobs:
-  validate:
+  validate-and-export:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Set up Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
+      - name: Install matching Android export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
       - name: Import project and parse scripts
         run: godot --headless --editor --path godot --quit
       - name: Launch project headlessly
         run: timeout 20s godot --headless --path godot --quit-after 5
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path godot --export-debug "Android" build/little-bear-world-debug.apk
+      - name: Upload Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-bear-world-android-debug
+          path: build/little-bear-world-debug.apk
+          if-no-files-found: error
+          retention-days: 7
