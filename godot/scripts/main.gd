@@ -18,11 +18,18 @@ var memory_locked := false
 var paint_strokes: Array[Dictionary] = []
 var activity_objects: Array[Node] = []
 var paint_color := Color("#ef476f")
+var bear_idle_time := 0.0
 var paint_area: Control
 
 const INK := Color("#264653")
 const CREAM := Color("#fff5d6")
 const BLUE := Color("#277da1")
+
+func _process(delta: float) -> void:
+	bear_idle_time += delta
+	if is_instance_valid(bear_root):
+		bear_root.rotation.z = sin(bear_idle_time * 1.4) * 0.025
+		bear_root.position.y = -0.5 + sin(bear_idle_time * 2.0) * 0.025
 
 func _ready() -> void:
 	rng.randomize()
