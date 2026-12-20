@@ -93,11 +93,18 @@ func _make_bear() -> void:
 	_add_sphere(bear_root, Vector3(0, 2.05, 0), Vector3(0.65, 0.62, 0.55), Color("#a66a35"))
 	_add_sphere(bear_root, Vector3(-0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(-0.48, 2.52, 0.16), Vector3(0.12, 0.14, 0.06), Color("#e7ad78"))
+	_add_sphere(bear_root, Vector3(0.48, 2.52, 0.16), Vector3(0.12, 0.14, 0.06), Color("#e7ad78"))
 	_add_sphere(bear_root, Vector3(0, 1.12, 0.37), Vector3(0.55, 0.63, 0.16), Color("#277da1"))
 	_add_sphere(bear_root, Vector3(0, 1.92, 0.49), Vector3(0.29, 0.22, 0.12), Color("#f1d3b3"))
 	_add_sphere(bear_root, Vector3(-0.23, 2.12, 0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
 	_add_sphere(bear_root, Vector3(0.23, 2.12, 0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
+	_add_sphere(bear_root, Vector3(-0.21, 2.15, 0.535), Vector3(0.018, 0.025, 0.012), Color.WHITE)
+	_add_sphere(bear_root, Vector3(0.25, 2.15, 0.535), Vector3(0.018, 0.025, 0.012), Color.WHITE)
 	_add_sphere(bear_root, Vector3(0, 1.93, 0.61), Vector3(0.09, 0.07, 0.06), Color("#30201a"))
+	_add_sphere(bear_root, Vector3(-0.10, 1.82, 0.595), Vector3(0.025, 0.035, 0.018), Color("#70401f"))
+	_add_sphere(bear_root, Vector3(0, 1.79, 0.61), Vector3(0.025, 0.035, 0.018), Color("#70401f"))
+	_add_sphere(bear_root, Vector3(0.10, 1.82, 0.595), Vector3(0.025, 0.035, 0.018), Color("#70401f"))
 	_add_sphere(bear_root, Vector3(-0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(-0.32, 0.25, 0), Vector3(0.28, 0.28, 0.3), Color("#70401f"))
@@ -162,6 +169,9 @@ func _make_ui() -> void:
 	panel.add_child(activity_box)
 
 func _clear_panel() -> void:
+	if is_instance_valid(paint_area):
+		paint_area.queue_free()
+		paint_area = null
 	for child in activity_box.get_children():
 		child.queue_free()
 	for node in activity_objects:
@@ -198,7 +208,7 @@ func _show_home() -> void:
 	_clear_panel()
 	activity_box.add_child(_label("دنیای خرس کوچولو", 30))
 	activity_box.add_child(_label("سلام دوست من! بیا بازی کنیم", 21))
-	activity_box.add_child(_label("ستاره‌ها: %d ⭐" % score, 19))
+	activity_box.add_child(_label("ستاره‌ها: %d" % score, 19))
 	activity_box.add_child(_button("بازی شمارش", _show_count))
 	activity_box.add_child(_button("شناخت حیوانات", _show_animals))
 	activity_box.add_child(_button("بازی حافظه", _show_memory))
@@ -217,8 +227,13 @@ func _show_count() -> void:
 		add_child(apple)
 		activity_objects.append(apple)
 	activity_box.add_child(_label("سیب‌ها رو با انگشت بشمار و جواب رو بزن.", 18))
+	var number_row := HBoxContainer.new()
+	number_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	activity_box.add_child(number_row)
 	for n in range(1, 6):
-		activity_box.add_child(_button(str(n), func(): _check_count(n)))
+		var number_button := _button(str(n), func(): _check_count(n))
+		number_button.custom_minimum_size = Vector2(56, 58)
+		number_row.add_child(number_button)
 	activity_box.add_child(_button("خانه", _show_home))
 
 func _make_apple(at: Vector3) -> Node3D:
@@ -252,7 +267,7 @@ func _check_count(value: int) -> void:
 		score += 1
 		count_level += 1
 		_clear_panel()
-		activity_box.add_child(_label("آفرین! درست شمردی! ⭐", 25))
+		activity_box.add_child(_label("آفرین! درست شمردی!", 25))
 		activity_box.add_child(_label("مرحله %d کامل شد. حالا کمی سخت‌تر!" % (count_level - 1), 18))
 		activity_box.add_child(_button("مرحله بعد", _show_count))
 		activity_box.add_child(_button("خانه", _show_home))
@@ -302,7 +317,7 @@ func _check_animal(value: String) -> void:
 		score += 1
 		animal_round += 1
 		_clear_panel()
-		activity_box.add_child(_label("آفرین! جواب درست بود! ⭐", 24))
+		activity_box.add_child(_label("آفرین! جواب درست بود!", 24))
 		activity_box.add_child(_label("تو %d حیوان رو شناختی!" % (animal_round - 1), 18))
 		activity_box.add_child(_button("سؤال بعدی", _show_animals))
 	else:
@@ -314,9 +329,9 @@ func _show_memory() -> void:
 	memory_open.clear()
 	memory_locked = false
 	activity_box.add_child(_label("دو تصویر یکسان رو پیدا کن!", 24))
-	activity_box.add_child(_label("مرحله %d - %d جفت" % [memory_level, mini(3 + memory_level, 6)], 18))
+	activity_box.add_child(_label("مرحله %d - %d جفت" % [memory_level, mini(2 + memory_level, 6)], 18))
 	var animals := ["خرس", "گربه", "قورباغه", "خرگوش", "اردک", "شیر"]
-	var pair_count := mini(3 + memory_level, animals.size())
+	var pair_count := mini(2 + memory_level, animals.size())
 	var symbols: Array[String] = []
 	for i in range(pair_count):
 		symbols.append(animals[i])
@@ -353,7 +368,7 @@ func _flip_memory(card: Button, index: int) -> void:
 			memory_open.clear()
 			if memory_cards.all(func(c): return c.get_meta("matched")):
 				score += 2
-				activity_box.add_child(_label("همه جفت‌ها رو پیدا کردی! ⭐⭐", 20))
+				activity_box.add_child(_label("همه جفت‌ها رو پیدا کردی!", 20))
 				activity_box.add_child(_button("مرحله بعدی حافظه", _next_memory_level))
 		else:
 			memory_locked = true
@@ -365,7 +380,7 @@ func _flip_memory(card: Button, index: int) -> void:
 			memory_locked = false
 
 func _next_memory_level() -> void:
-	memory_level = mini(memory_level + 1, 3)
+	memory_level = mini(memory_level + 1, 4)
 	_show_memory()
 
 func _show_paint() -> void:
