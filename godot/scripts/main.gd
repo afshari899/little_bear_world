@@ -13,6 +13,7 @@ var memory_cards: Array[Button] = []
 var memory_open: Array[int] = []
 var memory_locked := false
 var paint_points: Array[Vector2] = []
+var activity_objects: Array[Node] = []
 var paint_color := Color("#ef476f")
 var paint_area: Control
 
@@ -89,11 +90,11 @@ func _make_bear() -> void:
 	_add_sphere(bear_root, Vector3(0, 2.05, 0), Vector3(0.65, 0.62, 0.55), Color("#a66a35"))
 	_add_sphere(bear_root, Vector3(-0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
-	_add_sphere(bear_root, Vector3(0, 1.12, -0.37), Vector3(0.55, 0.63, 0.16), Color("#277da1"))
-	_add_sphere(bear_root, Vector3(0, 1.92, -0.49), Vector3(0.29, 0.22, 0.12), Color("#f1d3b3"))
-	_add_sphere(bear_root, Vector3(-0.23, 2.12, -0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
-	_add_sphere(bear_root, Vector3(0.23, 2.12, -0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
-	_add_sphere(bear_root, Vector3(0, 1.93, -0.61), Vector3(0.09, 0.07, 0.06), Color("#30201a"))
+	_add_sphere(bear_root, Vector3(0, 1.12, 0.37), Vector3(0.55, 0.63, 0.16), Color("#277da1"))
+	_add_sphere(bear_root, Vector3(0, 1.92, 0.49), Vector3(0.29, 0.22, 0.12), Color("#f1d3b3"))
+	_add_sphere(bear_root, Vector3(-0.23, 2.12, 0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
+	_add_sphere(bear_root, Vector3(0.23, 2.12, 0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
+	_add_sphere(bear_root, Vector3(0, 1.93, 0.61), Vector3(0.09, 0.07, 0.06), Color("#30201a"))
 	_add_sphere(bear_root, Vector3(-0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
 	_add_sphere(bear_root, Vector3(-0.32, 0.25, 0), Vector3(0.28, 0.28, 0.3), Color("#70401f"))
@@ -160,6 +161,10 @@ func _make_ui() -> void:
 func _clear_panel() -> void:
 	for child in activity_box.get_children():
 		child.queue_free()
+	for node in activity_objects:
+		if is_instance_valid(node):
+			node.queue_free()
+	activity_objects.clear()
 
 func _label(text_value: String, size_value: int = 26) -> Label:
 	var label := Label.new()
@@ -208,6 +213,7 @@ func _show_count() -> void:
 		var apple := _mesh_sphere(0.25, Color("#e63946"))
 		apple.position = Vector3(1.0 + (i % 3) * 0.55, 1.0 + floori(i / 3.0) * 0.5, -0.4)
 		add_child(apple)
+		activity_objects.append(apple)
 	activity_box.add_child(_label("سیب‌ها رو با انگشت بشمار و جواب رو بزن.", 18))
 	for n in range(1, 6):
 		activity_box.add_child(_button(str(n), func(): _check_count(n)))
@@ -229,7 +235,7 @@ func _check_count(value: int) -> void:
 func _show_animals() -> void:
 	_clear_panel()
 	animal_answer = ["گربه", "سگ", "اردک", "گاو", "شیر"].pick_random()
-	var questions := {"گربه":"کدام حیوان میو میو می‌کند؟", "سگ":"کدام حیوان واق واق می‌کند؟", "اردک":"کدام حیوان می‌گوید قوقولی؟", "گاو":"کدام حیوان شیر می‌دهد؟", "شیر":"کدام حیوان سلطان جنگل است؟"}
+	var questions := {"گربه":"کدام حیوان میو میو می‌کند؟", "سگ":"کدام حیوان واق واق می‌کند؟", "اردک":"کدام حیوان می‌گوید کواک کواک؟", "گاو":"کدام حیوان شیر می‌دهد؟", "شیر":"کدام حیوان سلطان جنگل است؟"}
 	activity_box.add_child(_label(questions[animal_answer], 23))
 	var options := ["گربه", "سگ", "اردک", "گاو", "شیر"]
 	options.shuffle()
