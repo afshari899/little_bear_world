@@ -1,0 +1,341 @@
+extends Node3D
+
+var ui: Control
+var bear_root: Node3D
+var activity_box: VBoxContainer
+var status_label: Label
+var rng := RandomNumberGenerator.new()
+var score := 0
+var count_target := 1
+var count_answered := false
+var animal_answer := ""
+var memory_cards: Array[Button] = []
+var memory_open: Array[int] = []
+var memory_locked := false
+var paint_points: Array[Vector2] = []
+var paint_color := Color("#ef476f")
+var paint_area: Control
+
+const INK := Color("#264653")
+const CREAM := Color("#fff5d6")
+const BLUE := Color("#277da1")
+
+func _ready() -> void:
+	rng.randomize()
+	_make_world()
+	_make_bear()
+	_make_ui()
+	_show_home()
+
+func _make_world() -> void:
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#d8f3ff")
+	environment.ambient_light_energy = 0.8
+	env.environment = environment
+	add_child(env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.25
+	add_child(sun)
+
+	var floor_body := StaticBody3D.new()
+	floor_body.position.y = -0.55
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(30, 30)
+	floor_mesh.mesh = plane
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#b7e4a8")
+	mat.roughness = 1.0
+	floor_mesh.material_override = mat
+	floor_body.add_child(floor_mesh)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(30, 0.1, 30)
+	collision.shape = shape
+	floor_body.add_child(collision)
+	add_child(floor_body)
+
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 3.2, 8.5)
+	camera.rotation_degrees = Vector3(-14, 0, 0)
+	camera.current = true
+	add_child(camera)
+
+	for i in range(7):
+		var tree := _make_tree()
+		tree.position = Vector3(-6.0 + i * 2.0, -0.5, -3.0 - (i % 2))
+		add_child(tree)
+
+func _make_tree() -> Node3D:
+	var root := Node3D.new()
+	var trunk := _mesh_box(Vector3(0.22, 1.0, 0.22), Color("#9c6644"))
+	trunk.position.y = 0.5
+	root.add_child(trunk)
+	var crown := _mesh_sphere(0.72, Color("#55a630"))
+	crown.position.y = 1.45
+	root.add_child(crown)
+	return root
+
+func _make_bear() -> void:
+	bear_root = Node3D.new()
+	bear_root.position = Vector3(-2.2, -0.5, 0)
+	add_child(bear_root)
+	_add_sphere(bear_root, Vector3(0, 1.05, 0), Vector3(0.62, 0.78, 0.42), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(0, 2.05, 0), Vector3(0.65, 0.62, 0.55), Color("#a66a35"))
+	_add_sphere(bear_root, Vector3(-0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(0.48, 2.52, 0), Vector3(0.22, 0.24, 0.18), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(0, 1.12, -0.37), Vector3(0.55, 0.63, 0.16), Color("#277da1"))
+	_add_sphere(bear_root, Vector3(0, 1.92, -0.49), Vector3(0.29, 0.22, 0.12), Color("#f1d3b3"))
+	_add_sphere(bear_root, Vector3(-0.23, 2.12, -0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
+	_add_sphere(bear_root, Vector3(0.23, 2.12, -0.49), Vector3(0.055, 0.075, 0.045), Color("#211b18"))
+	_add_sphere(bear_root, Vector3(0, 1.93, -0.61), Vector3(0.09, 0.07, 0.06), Color("#30201a"))
+	_add_sphere(bear_root, Vector3(-0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(0.72, 1.12, 0), Vector3(0.22, 0.58, 0.22), Color("#8d5524"))
+	_add_sphere(bear_root, Vector3(-0.32, 0.25, 0), Vector3(0.28, 0.28, 0.3), Color("#70401f"))
+	_add_sphere(bear_root, Vector3(0.32, 0.25, 0), Vector3(0.28, 0.28, 0.3), Color("#70401f"))
+
+func _add_sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 1.0
+	mesh_instance.mesh = sphere
+	mesh_instance.position = pos
+	mesh_instance.scale = scale_value * 2.0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.82
+	mesh_instance.material_override = material
+	parent.add_child(mesh_instance)
+
+func _mesh_sphere(radius: float, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	node.material_override = material
+	return node
+
+func _mesh_box(size_value: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size_value
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	node.material_override = material
+	return node
+
+func _make_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(ui)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(565, 28)
+	panel.size = Vector2(365, 484)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.88)
+	style.corner_radius_top_left = 28
+	style.corner_radius_top_right = 28
+	style.corner_radius_bottom_left = 28
+	style.corner_radius_bottom_right = 28
+	panel.add_theme_stylebox_override("panel", style)
+	ui.add_child(panel)
+
+	activity_box = VBoxContainer.new()
+	activity_box.add_theme_constant_override("separation", 12)
+	panel.add_child(activity_box)
+
+func _clear_panel() -> void:
+	for child in activity_box.get_children():
+		child.queue_free()
+
+func _label(text_value: String, size_value: int = 26) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", size_value)
+	label.add_theme_color_override("font_color", INK)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+func _button(text_value: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.custom_minimum_size = Vector2(0, 58)
+	button.add_theme_font_size_override("font_size", 23)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = BLUE
+	style.corner_radius_top_left = 18
+	style.corner_radius_top_right = 18
+	style.corner_radius_bottom_left = 18
+	style.corner_radius_bottom_right = 18
+	button.add_theme_stylebox_override("normal", style)
+	button.pressed.connect(action)
+	return button
+
+func _show_home() -> void:
+	_clear_panel()
+	activity_box.add_child(_label("دنیای خرس کوچولو", 30))
+	activity_box.add_child(_label("سلام دوست من! بیا بازی کنیم 🐻", 21))
+	activity_box.add_child(_label("ستاره‌ها: %d ⭐" % score, 19))
+	activity_box.add_child(_button("🔢  بازی شمارش", _show_count))
+	activity_box.add_child(_button("🐾  شناخت حیوانات", _show_animals))
+	activity_box.add_child(_button("🧠  بازی حافظه", _show_memory))
+	activity_box.add_child(_button("🎨  نقاشی آزاد", _show_paint))
+	activity_box.add_child(_label("برای کودکان ۴ تا ۷ سال", 17))
+
+func _show_count() -> void:
+	_clear_panel()
+	count_target = rng.randi_range(1, 5)
+	count_answered = false
+	activity_box.add_child(_label("بشمار چند تا سیب داریم؟", 25))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in range(count_target):
+		var apple := _mesh_sphere(0.25, Color("#e63946"))
+		apple.position = Vector3(1.0 + (i % 3) * 0.55, 1.0 + floori(i / 3.0) * 0.5, -0.4)
+		add_child(apple)
+	activity_box.add_child(_label("سیب‌ها رو با انگشت بشمار و جواب رو بزن.", 18))
+	for n in range(1, 6):
+		activity_box.add_child(_button(str(n), func(): _check_count(n)))
+	activity_box.add_child(_button("خانه", _show_home))
+
+func _check_count(value: int) -> void:
+	if count_answered:
+		return
+	if value == count_target:
+		count_answered = true
+		score += 1
+		_clear_panel()
+		activity_box.add_child(_label("آفرین! درست شمردی! ⭐", 25))
+		activity_box.add_child(_button("مرحله بعد", _show_count))
+		activity_box.add_child(_button("خانه", _show_home))
+	else:
+		activity_box.add_child(_label("یک بار دیگه آروم بشمار 😊", 18))
+
+func _show_animals() -> void:
+	_clear_panel()
+	animal_answer = ["گربه", "سگ", "اردک", "گاو", "شیر"].pick_random()
+	var questions := {"گربه":"کدام حیوان میو میو می‌کند؟", "سگ":"کدام حیوان واق واق می‌کند؟", "اردک":"کدام حیوان می‌گوید قوقولی؟", "گاو":"کدام حیوان شیر می‌دهد؟", "شیر":"کدام حیوان سلطان جنگل است؟"}
+	activity_box.add_child(_label(questions[animal_answer], 23))
+	var options := ["گربه", "سگ", "اردک", "گاو", "شیر"]
+	options.shuffle()
+	for option in options:
+		activity_box.add_child(_button(option, func(): _check_animal(option)))
+	activity_box.add_child(_button("خانه", _show_home))
+
+func _check_animal(value: String) -> void:
+	if value == animal_answer:
+		score += 1
+		_clear_panel()
+		activity_box.add_child(_label("آفرین! جواب درست بود! ⭐", 24))
+		activity_box.add_child(_button("سؤال بعدی", _show_animals))
+	else:
+		activity_box.add_child(_label("اشکالی نداره، دوباره امتحان کن.", 18))
+
+func _show_memory() -> void:
+	_clear_panel()
+	memory_cards.clear()
+	memory_open.clear()
+	memory_locked = false
+	activity_box.add_child(_label("دو تصویر یکسان رو پیدا کن!", 24))
+	var symbols := ["🐻", "🐱", "🐸", "🐰", "🐻", "🐱", "🐸", "🐰"]
+	symbols.shuffle()
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	activity_box.add_child(grid)
+	for i in range(symbols.size()):
+		var b := Button.new()
+		b.text = "؟"
+		b.custom_minimum_size = Vector2(72, 62)
+		b.add_theme_font_size_override("font_size", 27)
+		b.set_meta("symbol", symbols[i])
+		b.set_meta("matched", false)
+		b.pressed.connect(func(): _flip_memory(b, i))
+		grid.add_child(b)
+		memory_cards.append(b)
+	activity_box.add_child(_button("خانه", _show_home))
+
+func _flip_memory(card: Button, index: int) -> void:
+	if memory_locked or card.get_meta("matched") or memory_open.has(index):
+		return
+	card.text = str(card.get_meta("symbol"))
+	memory_open.append(index)
+	if memory_open.size() == 2:
+		var a := memory_cards[memory_open[0]]
+		var b := memory_cards[memory_open[1]]
+		if a.get_meta("symbol") == b.get_meta("symbol"):
+			a.set_meta("matched", true)
+			b.set_meta("matched", true)
+			memory_open.clear()
+			if memory_cards.all(func(c): return c.get_meta("matched")):
+				score += 2
+				activity_box.add_child(_label("همه جفت‌ها رو پیدا کردی! ⭐⭐", 20))
+		else:
+			memory_locked = true
+			await get_tree().create_timer(0.75).timeout
+			if is_instance_valid(a) and is_instance_valid(b):
+				a.text = "؟"
+				b.text = "؟"
+			memory_open.clear()
+			memory_locked = false
+
+func _show_paint() -> void:
+	_clear_panel()
+	activity_box.add_child(_label("نقاشی آزاد", 25))
+	activity_box.add_child(_label("روی صفحه رنگی بکش!", 18))
+	var colors := [Color("#ef476f"), Color("#118ab2"), Color("#06d6a0"), Color("#ffd166"), Color("#8338ec")]
+	var palette := HBoxContainer.new()
+	activity_box.add_child(palette)
+	for c in colors:
+		var swatch := Button.new()
+		swatch.text = "●"
+		swatch.add_theme_font_size_override("font_size", 26)
+		swatch.add_theme_color_override("font_color", c)
+		swatch.pressed.connect(func(): paint_color = c)
+		palette.add_child(swatch)
+	paint_area = Control.new()
+	paint_area.position = Vector2(18, 90)
+	paint_area.size = Vector2(520, 390)
+	paint_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	paint_area.draw.connect(_draw_paint)
+	paint_area.gui_input.connect(_paint_input)
+	ui.add_child(paint_area)
+	activity_box.add_child(_button("پاک کردن نقاشی", _clear_paint))
+	activity_box.add_child(_button("خانه", _leave_paint))
+
+func _draw_paint() -> void:
+	for i in range(1, paint_points.size()):
+		paint_area.draw_line(paint_points[i - 1], paint_points[i], paint_color, 9, true)
+
+func _paint_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		paint_points.append(event.position)
+		paint_area.queue_redraw()
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		paint_points.append(event.position)
+		paint_area.queue_redraw()
+
+func _clear_paint() -> void:
+	paint_points.clear()
+	paint_area.queue_redraw()
+
+func _leave_paint() -> void:
+	if is_instance_valid(paint_area):
+		paint_area.queue_free()
+	_show_home()
