@@ -15,7 +15,7 @@ var animal_answer := ""
 var memory_cards: Array[Button] = []
 var memory_open: Array[int] = []
 var memory_locked := false
-var paint_points: Array[Vector2] = []
+var paint_strokes: Array[Dictionary] = []
 var activity_objects: Array[Node] = []
 var paint_color := Color("#ef476f")
 var paint_area: Control
@@ -197,12 +197,12 @@ func _button(text_value: String, action: Callable) -> Button:
 func _show_home() -> void:
 	_clear_panel()
 	activity_box.add_child(_label("دنیای خرس کوچولو", 30))
-	activity_box.add_child(_label("سلام دوست من! بیا بازی کنیم 🐻", 21))
+	activity_box.add_child(_label("سلام دوست من! بیا بازی کنیم", 21))
 	activity_box.add_child(_label("ستاره‌ها: %d ⭐" % score, 19))
-	activity_box.add_child(_button("🔢  بازی شمارش", _show_count))
-	activity_box.add_child(_button("🐾  شناخت حیوانات", _show_animals))
-	activity_box.add_child(_button("🧠  بازی حافظه", _show_memory))
-	activity_box.add_child(_button("🎨  نقاشی آزاد", _show_paint))
+	activity_box.add_child(_button("بازی شمارش", _show_count))
+	activity_box.add_child(_button("شناخت حیوانات", _show_animals))
+	activity_box.add_child(_button("بازی حافظه", _show_memory))
+	activity_box.add_child(_button("نقاشی آزاد", _show_paint))
 	activity_box.add_child(_label("برای کودکان ۴ تا ۷ سال", 17))
 
 func _show_count() -> void:
@@ -389,23 +389,28 @@ func _show_paint() -> void:
 	paint_area.draw.connect(_draw_paint)
 	paint_area.gui_input.connect(_paint_input)
 	ui.add_child(paint_area)
-	activity_box.add_child(_button("پاک کردن نقاشی", _clear_paint))
+	activity_box.add_child(_button("پاک‌کن", func(): paint_color = Color.WHITE))
+	activity_box.add_child(_button("پاک کردن همه", _clear_paint))
 	activity_box.add_child(_button("خانه", _leave_paint))
 
 func _draw_paint() -> void:
-	for i in range(1, paint_points.size()):
-		paint_area.draw_line(paint_points[i - 1], paint_points[i], paint_color, 9, true)
+	for stroke in paint_strokes:
+		var points: Array = stroke["points"]
+		var stroke_color: Color = stroke["color"]
+		for i in range(1, points.size()):
+			paint_area.draw_line(points[i - 1], points[i], stroke_color, 9, true)
 
 func _paint_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		paint_points.append(event.position)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		paint_strokes.append({"points": [event.position], "color": paint_color})
 		paint_area.queue_redraw()
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		paint_points.append(event.position)
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not paint_strokes.is_empty():
+		var points: Array = paint_strokes[paint_strokes.size() - 1]["points"]
+		points.append(event.position)
 		paint_area.queue_redraw()
 
 func _clear_paint() -> void:
-	paint_points.clear()
+	paint_strokes.clear()
 	paint_area.queue_redraw()
 
 func _leave_paint() -> void:
