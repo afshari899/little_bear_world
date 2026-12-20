@@ -22,7 +22,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android build packages
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Render Android launcher icon
         run: |
           sudo apt-get update
